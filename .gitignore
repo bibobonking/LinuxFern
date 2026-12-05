@@ -1,0 +1,13 @@
+# Rust
+target/
+*.rs.bk
+*.pdb
+
+# Editors / OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Extension build artifacts
+*.zip
