@@ -70,12 +70,27 @@ Requires a Rust toolchain (1.75+) and the usual Linux GUI build dependencies for
 
 ```sh
 sudo apt install build-essential pkg-config libxkbcommon-dev \
-  libwayland-dev libx11-dev libgl1-mesa-dev
+  libxkbcommon-x11-0 libwayland-dev libx11-dev libgl1-mesa-dev \
+  libegl1-mesa-dev libxcursor-dev libxrandr-dev libxi-dev
 cargo build --release
 ./target/release/terminal-f
 ```
 
 Cross-platform (`x11` and `wayland` features are both enabled).
+
+### GitHub Codespaces
+
+The repo ships a devcontainer with the GUI build dependencies. Open
+[codespaces.new/bibobonking/LinuxFern](https://codespaces.new/bibobonking/LinuxFern),
+then:
+
+```sh
+cd TerminalF
+cargo build
+```
+
+The container also enables the `desktop-lite` feature, so you can preview the
+GUI on port `6080` (noVNC) without a local GPU.
 
 ## Install
 

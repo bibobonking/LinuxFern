@@ -5,7 +5,7 @@ set -euo pipefail
 sudo apt-get update
 sudo apt-get install -y --no-install-recommends \
   build-essential pkg-config \
-  libxkbcommon-dev libwayland-dev libx11-dev \
+  libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev \
   libgl1-mesa-dev libegl1-mesa-dev \
   libxcursor-dev libxrandr-dev libxi-dev
 
