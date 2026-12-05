@@ -1,8 +1,6 @@
 use crossbeam_channel::{bounded, Receiver};
 use eframe::egui;
-use portable_pty::{
-    native_pty_system, Child, CommandBuilder, MasterPty, PtySize,
-};
+use portable_pty::{native_pty_system, Child, CommandBuilder, MasterPty, PtySize};
 use std::io::{Read, Write};
 use std::path::Path;
 use vt100::{MouseProtocolEncoding, MouseProtocolMode, Parser};
@@ -49,7 +47,7 @@ impl Session {
         cmd.env("TERM_PROGRAM", "TerminalF");
         cmd.env("TERM_PROGRAM_VERSION", env!("CARGO_PKG_VERSION"));
         if let Some(home) = dirs::home_dir() {
-            cmd.cwd(home.as_os_str().to_os_string());
+            cmd.cwd(home.as_os_str());
         }
 
         let child = pair
@@ -58,7 +56,7 @@ impl Session {
             .map_err(|error| format!("cannot start {shell}: {error}"))?;
         drop(pair.slave);
 
-        let mut master = pair.master;
+        let master = pair.master;
         let mut reader = master
             .try_clone_reader()
             .map_err(|error| format!("cannot read from the pty: {error}"))?;
@@ -170,10 +168,6 @@ impl Session {
 
     pub fn screen(&self) -> &vt100::Screen {
         self.parser.screen()
-    }
-
-    pub fn scrollback(&self) -> usize {
-        self.parser.screen().scrollback()
     }
 
     pub fn max_scrollback(&mut self) -> usize {
@@ -301,7 +295,11 @@ pub fn mouse_sequence(
 
     let mut out = vec![0x1b, b'[', b'M'];
     let button = if release { 3 } else { button };
-    push_coord(&mut out, button, encoding == MouseProtocolEncoding::Utf8);
+    push_coord(
+        &mut out,
+        button as u16,
+        encoding == MouseProtocolEncoding::Utf8,
+    );
     push_coord(&mut out, x, encoding == MouseProtocolEncoding::Utf8);
     push_coord(&mut out, y, encoding == MouseProtocolEncoding::Utf8);
     out

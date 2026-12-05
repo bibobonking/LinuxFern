@@ -230,43 +230,43 @@ pub fn apply_style(ctx: &egui::Context, theme: &Theme, font_size: f32) {
     visuals.extreme_bg_color = theme.panel;
     visuals.faint_bg_color = theme.panel_hi;
     visuals.code_bg_color = theme.panel_hi;
-    visuals.window_stroke = Stroke::new(1.0, theme.border);
+    visuals.window_stroke = Stroke::new(1.0_f32, theme.border);
     visuals.window_rounding = Rounding::same(10.0);
     visuals.menu_rounding = Rounding::same(8.0);
     visuals.selection.bg_fill = theme.selection;
-    visuals.selection.stroke = Stroke::new(1.0, theme.accent);
+    visuals.selection.stroke = Stroke::new(1.0_f32, theme.accent);
     visuals.hyperlink_color = theme.accent;
     visuals.warn_fg_color = theme.amber;
     visuals.error_fg_color = theme.red;
 
     visuals.widgets.noninteractive.bg_fill = theme.panel;
     visuals.widgets.noninteractive.weak_bg_fill = theme.panel;
-    visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, theme.border);
-    visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0, theme.text);
+    visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, theme.border);
+    visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, theme.text);
     visuals.widgets.noninteractive.rounding = Rounding::same(6.0);
 
     visuals.widgets.inactive.bg_fill = theme.panel_hi;
     visuals.widgets.inactive.weak_bg_fill = theme.panel_hi;
-    visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, theme.border);
-    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0, theme.text);
+    visuals.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, theme.border);
+    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, theme.text);
     visuals.widgets.inactive.rounding = Rounding::same(6.0);
 
     visuals.widgets.hovered.bg_fill = theme.panel_hi;
     visuals.widgets.hovered.weak_bg_fill = theme.panel_hi;
-    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, theme.accent);
-    visuals.widgets.hovered.fg_stroke = Stroke::new(1.0, theme.text);
+    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, theme.accent);
+    visuals.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, theme.text);
     visuals.widgets.hovered.rounding = Rounding::same(6.0);
 
     visuals.widgets.active.bg_fill = theme.accent_soft;
     visuals.widgets.active.weak_bg_fill = theme.accent_soft;
-    visuals.widgets.active.bg_stroke = Stroke::new(1.0, theme.accent);
-    visuals.widgets.active.fg_stroke = Stroke::new(1.0, theme.text);
+    visuals.widgets.active.bg_stroke = Stroke::new(1.0_f32, theme.accent);
+    visuals.widgets.active.fg_stroke = Stroke::new(1.0_f32, theme.text);
     visuals.widgets.active.rounding = Rounding::same(6.0);
 
     visuals.widgets.open.bg_fill = theme.panel_hi;
     visuals.widgets.open.weak_bg_fill = theme.panel_hi;
-    visuals.widgets.open.bg_stroke = Stroke::new(1.0, theme.border);
-    visuals.widgets.open.fg_stroke = Stroke::new(1.0, theme.text);
+    visuals.widgets.open.bg_stroke = Stroke::new(1.0_f32, theme.border);
+    visuals.widgets.open.fg_stroke = Stroke::new(1.0_f32, theme.text);
     visuals.widgets.open.rounding = Rounding::same(6.0);
 
     visuals.button_frame = true;

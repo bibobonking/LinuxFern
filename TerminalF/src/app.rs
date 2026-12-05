@@ -335,13 +335,7 @@ impl TerminalApp {
 
     fn spawn_session(&mut self, pane_id: PaneId) {
         let shell = self.config.resolved_shell();
-        match Session::spawn(
-            &shell,
-            24,
-            80,
-            self.config.scrollback,
-            self.ctx.clone(),
-        ) {
+        match Session::spawn(&shell, 24, 80, self.config.scrollback, self.ctx.clone()) {
             Ok(session) => {
                 self.sessions.insert(pane_id, session);
             }
@@ -470,8 +464,7 @@ impl TerminalApp {
         if self.tabs.is_empty() {
             return;
         }
-        let next = (self.active_tab as isize + delta)
-            .rem_euclid(self.tabs.len() as isize) as usize;
+        let next = (self.active_tab as isize + delta).rem_euclid(self.tabs.len() as isize) as usize;
         self.set_active_tab(next);
     }
 
@@ -760,7 +753,7 @@ impl TerminalApp {
                         Pos2::new(rect.left(), rect.bottom() - 0.5),
                         Pos2::new(rect.right(), rect.bottom() - 0.5),
                     ],
-                    Stroke::new(1.0, theme.border),
+                    Stroke::new(1.0_f32, theme.border),
                 );
 
                 let controls_width = 90.0;
@@ -786,8 +779,8 @@ impl TerminalApp {
                 let gap = 4.0;
                 let plus_width = 26.0;
                 let available = (controls_left - x - plus_width - 6.0).max(44.0);
-                let mut total = widths.iter().sum::<f32>()
-                    + gap * widths.len().saturating_sub(1) as f32;
+                let mut total =
+                    widths.iter().sum::<f32>() + gap * widths.len().saturating_sub(1) as f32;
                 while total > available {
                     let mut widest = None;
                     let mut widest_width = min_tab;
@@ -875,8 +868,10 @@ impl TerminalApp {
                         if active { theme.text } else { theme.muted },
                     );
 
-                    let close_rect =
-                        Rect::from_center_size(Pos2::new(tab_rect.right() - 13.0, mid_y), Vec2::splat(18.0));
+                    let close_rect = Rect::from_center_size(
+                        Pos2::new(tab_rect.right() - 13.0, mid_y),
+                        Vec2::splat(18.0),
+                    );
                     let close_response = ui.interact(
                         close_rect,
                         Id::new(("terminal-f-tab-close", tab_meta[index].0)),
@@ -896,14 +891,14 @@ impl TerminalApp {
                             Pos2::new(close_rect.center().x - s, close_rect.center().y - s),
                             Pos2::new(close_rect.center().x + s, close_rect.center().y + s),
                         ],
-                        Stroke::new(1.2, close_color),
+                        Stroke::new(1.2_f32, close_color),
                     );
                     painter.line_segment(
                         [
                             Pos2::new(close_rect.center().x + s, close_rect.center().y - s),
                             Pos2::new(close_rect.center().x - s, close_rect.center().y + s),
                         ],
-                        Stroke::new(1.2, close_color),
+                        Stroke::new(1.2_f32, close_color),
                     );
 
                     if close_response.clicked() {
@@ -925,11 +920,10 @@ impl TerminalApp {
                 }
 
                 if shown < widths.len() {
-                    let chip = Rect::from_min_size(
-                        Pos2::new(x, rect.top() + 4.0),
-                        Vec2::new(40.0, 26.0),
-                    );
-                    let response = ui.interact(chip, Id::new("terminal-f-tab-overflow"), Sense::click());
+                    let chip =
+                        Rect::from_min_size(Pos2::new(x, rect.top() + 4.0), Vec2::new(40.0, 26.0));
+                    let response =
+                        ui.interact(chip, Id::new("terminal-f-tab-overflow"), Sense::click());
                     if response.hovered() {
                         painter.rect_filled(chip, Rounding::same(6.0), theme.panel_hi);
                     }
@@ -950,7 +944,8 @@ impl TerminalApp {
                     Pos2::new((x + 13.0).min(controls_left - 14.0), mid_y),
                     Vec2::splat(24.0),
                 );
-                let plus_response = ui.interact(plus_rect, Id::new("terminal-f-new-tab"), Sense::click());
+                let plus_response =
+                    ui.interact(plus_rect, Id::new("terminal-f-new-tab"), Sense::click());
                 if plus_response.hovered() {
                     painter.rect_filled(plus_rect, Rounding::same(5.0), theme.panel_hi);
                 }
@@ -973,8 +968,11 @@ impl TerminalApp {
                         Pos2::new(drag_left, rect.top()),
                         Pos2::new(controls_left, rect.bottom()),
                     );
-                    let response =
-                        ui.interact(drag_rect, Id::new("terminal-f-title-drag"), Sense::click_and_drag());
+                    let response = ui.interact(
+                        drag_rect,
+                        Id::new("terminal-f-title-drag"),
+                        Sense::click_and_drag(),
+                    );
                     if response.drag_started() {
                         ctx.send_viewport_cmd(ViewportCommand::StartDrag);
                     }
@@ -1160,15 +1158,7 @@ impl TerminalApp {
             self.set_active_pane(pane);
         }
         self.handle_pane_pointer(
-            ui,
-            &response,
-            rect,
-            pane,
-            inner.min,
-            cell_width,
-            row_height,
-            rows,
-            cols,
+            ui, &response, rect, pane, inner.min, cell_width, row_height, rows, cols,
         );
 
         let painter = ui.painter().with_clip_rect(rect);
@@ -1176,16 +1166,7 @@ impl TerminalApp {
 
         if let Some(session) = self.sessions.get(&pane) {
             self.paint_session(
-                ui,
-                &painter,
-                session,
-                rect,
-                inner,
-                cell_width,
-                row_height,
-                rows,
-                cols,
-                focused,
+                ui, &painter, session, rect, inner, cell_width, row_height, rows, cols, focused,
             );
         } else {
             painter.text(
@@ -1206,9 +1187,9 @@ impl TerminalApp {
 
         if bordered {
             let stroke = if focused {
-                Stroke::new(1.0, theme.accent.gamma_multiply(0.7))
+                Stroke::new(1.0_f32, theme.accent.gamma_multiply(0.7))
             } else {
-                Stroke::new(1.0, theme.border)
+                Stroke::new(1.0_f32, theme.border)
             };
             painter.rect_stroke(rect.shrink(0.5), 0.0, stroke);
         }
@@ -1250,11 +1231,20 @@ impl TerminalApp {
                 }
                 if bg == theme.bg {
                     if let Some((start, color)) = bg_run.take() {
-                        paint_bg(painter, inner.min.x, y, start, col, cell_width, row_height, color);
+                        paint_bg(
+                            painter,
+                            inner.min.x,
+                            y,
+                            start,
+                            col,
+                            cell_width,
+                            row_height,
+                            color,
+                        );
                     }
                 } else {
                     match bg_run {
-                        Some((start, color)) if color == bg => {}
+                        Some((_, color)) if color == bg => {}
                         Some((start, color)) => {
                             paint_bg(
                                 painter,
@@ -1390,7 +1380,7 @@ impl TerminalApp {
                                 y + row_height - 1.5,
                             ),
                         ],
-                        Stroke::new(1.0, color),
+                        Stroke::new(1.0_f32, color),
                     );
                 }
             }
@@ -1419,22 +1409,26 @@ impl TerminalApp {
                 let x = inner.min.x + col as f32 * cell_width;
                 let y = inner.min.y + row as f32 * row_height;
                 match self.config.cursor_style.as_str() {
-                    "bar" => painter.rect_filled(
-                        Rect::from_min_size(
-                            Pos2::new(x, y + row_height * 0.12),
-                            Vec2::new(2.0, row_height * 0.76),
-                        ),
-                        1.0,
-                        theme.accent,
-                    ),
-                    "underline" => painter.rect_filled(
-                        Rect::from_min_size(
-                            Pos2::new(x, y + row_height - 2.0),
-                            Vec2::new(cell_width, 2.0),
-                        ),
-                        0.0,
-                        theme.accent,
-                    ),
+                    "bar" => {
+                        painter.rect_filled(
+                            Rect::from_min_size(
+                                Pos2::new(x, y + row_height * 0.12),
+                                Vec2::new(2.0, row_height * 0.76),
+                            ),
+                            1.0,
+                            theme.accent,
+                        );
+                    }
+                    "underline" => {
+                        painter.rect_filled(
+                            Rect::from_min_size(
+                                Pos2::new(x, y + row_height - 2.0),
+                                Vec2::new(cell_width, 2.0),
+                            ),
+                            0.0,
+                            theme.accent,
+                        );
+                    }
                     _ => {
                         painter.rect_filled(
                             Rect::from_min_size(Pos2::new(x, y), Vec2::new(cell_width, row_height)),
@@ -1482,13 +1476,12 @@ impl TerminalApp {
             );
             painter.rect_filled(track, 2.0, theme.panel);
             let fraction = scrolled as f32 / max_scroll as f32;
-            let thumb_height =
-                (track.height() * (rows as f32 / (max_scroll + rows as usize) as f32))
-                    .max(18.0)
-                    .min(track.height());
-            let thumb_y = track.bottom()
-                - thumb_height
-                - (track.height() - thumb_height) * fraction.min(1.0);
+            let thumb_height = (track.height()
+                * (rows as f32 / (max_scroll + rows as usize) as f32))
+                .max(18.0)
+                .min(track.height());
+            let thumb_y =
+                track.bottom() - thumb_height - (track.height() - thumb_height) * fraction.min(1.0);
             painter.rect_filled(
                 Rect::from_min_size(
                     Pos2::new(track.left(), thumb_y),
@@ -1507,7 +1500,11 @@ impl TerminalApp {
                 Vec2::new(width, 20.0),
             );
             painter.rect_filled(pill, Rounding::same(6.0), theme.panel_hi);
-            painter.rect_stroke(pill, Rounding::same(6.0), Stroke::new(1.0, theme.border));
+            painter.rect_stroke(
+                pill,
+                Rounding::same(6.0),
+                Stroke::new(1.0_f32, theme.border),
+            );
             painter.text(
                 pill.center(),
                 Align2::CENTER_CENTER,
@@ -1671,7 +1668,11 @@ impl TerminalApp {
                 theme.panel_hi
             },
         );
-        painter.rect_stroke(button, Rounding::same(6.0), Stroke::new(1.0, theme.border));
+        painter.rect_stroke(
+            button,
+            Rounding::same(6.0),
+            Stroke::new(1.0_f32, theme.border),
+        );
         painter.text(
             button.center(),
             Align2::CENTER_CENTER,
@@ -1707,7 +1708,7 @@ impl TerminalApp {
             .show(ctx, |ui| {
                 Frame::none()
                     .fill(theme.panel)
-                    .stroke(Stroke::new(1.0, theme.border))
+                    .stroke(Stroke::new(1.0_f32, theme.border))
                     .rounding(Rounding::same(10.0))
                     .inner_margin(Margin::same(12.0))
                     .show(ui, |ui| {
@@ -1746,7 +1747,9 @@ impl TerminalApp {
 
                         if matches.is_empty() {
                             ui.label(
-                                RichText::new("No matching command").small().color(theme.muted),
+                                RichText::new("No matching command")
+                                    .small()
+                                    .color(theme.muted),
                             );
                         } else {
                             if self.palette_sel >= matches.len() {
@@ -1816,10 +1819,7 @@ impl TerminalApp {
                                     .color(theme.faint),
                             );
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if ui
-                                    .small_button(RichText::new("Close").small())
-                                    .clicked()
-                                {
+                                if ui.small_button(RichText::new("Close").small()).clicked() {
                                     close = true;
                                 }
                             });
@@ -1904,8 +1904,7 @@ impl TerminalApp {
                 });
 
                 ui.add(
-                    egui::Slider::new(&mut config.font_size, 9.0..=28.0)
-                        .text("Terminal font size"),
+                    egui::Slider::new(&mut config.font_size, 9.0..=28.0).text("Terminal font size"),
                 );
                 ui.add(egui::Slider::new(&mut config.padding, 0.0..=24.0).text("Padding"));
                 ui.horizontal(|ui| {
@@ -1933,11 +1932,7 @@ impl TerminalApp {
                                 "block".to_owned(),
                                 "Block",
                             );
-                            ui.selectable_value(
-                                &mut config.cursor_style,
-                                "bar".to_owned(),
-                                "Bar",
-                            );
+                            ui.selectable_value(&mut config.cursor_style, "bar".to_owned(), "Bar");
                             ui.selectable_value(
                                 &mut config.cursor_style,
                                 "underline".to_owned(),
@@ -2015,7 +2010,7 @@ impl TerminalApp {
             .show(ctx, |ui| {
                 Frame::none()
                     .fill(theme.panel_hi)
-                    .stroke(Stroke::new(1.0, theme.border))
+                    .stroke(Stroke::new(1.0_f32, theme.border))
                     .rounding(Rounding::same(8.0))
                     .inner_margin(Margin::symmetric(12.0, 8.0))
                     .show(ui, |ui| {
@@ -2096,6 +2091,7 @@ fn is_selected(bounds: Option<((u16, u16), (u16, u16))>, row: u16, col: u16) -> 
     true
 }
 
+#[allow(clippy::too_many_arguments)]
 fn paint_bg(
     painter: &egui::Painter,
     origin_x: f32,
@@ -2400,7 +2396,7 @@ fn truncate_text(painter: &egui::Painter, text: &str, font: &FontId, max_width: 
 fn paint_plus(painter: &egui::Painter, rect: Rect, color: Color32) {
     let center = rect.center();
     let half = 5.0;
-    let stroke = Stroke::new(1.4, color);
+    let stroke = Stroke::new(1.4_f32, color);
     painter.line_segment(
         [
             Pos2::new(center.x - half, center.y),
@@ -2425,7 +2421,7 @@ fn paint_window_control(
     maximized: bool,
 ) {
     let center = rect.center();
-    let stroke = Stroke::new(1.2, color);
+    let stroke = Stroke::new(1.2_f32, color);
     match control {
         WinControl::Minimize => {
             painter.line_segment(
@@ -2438,14 +2434,10 @@ fn paint_window_control(
         }
         WinControl::Maximize => {
             if maximized {
-                let back = Rect::from_center_size(
-                    center + Vec2::new(1.5, -1.5),
-                    Vec2::new(8.0, 8.0),
-                );
-                let front = Rect::from_center_size(
-                    center + Vec2::new(-1.5, 1.5),
-                    Vec2::new(8.0, 8.0),
-                );
+                let back =
+                    Rect::from_center_size(center + Vec2::new(1.5, -1.5), Vec2::new(8.0, 8.0));
+                let front =
+                    Rect::from_center_size(center + Vec2::new(-1.5, 1.5), Vec2::new(8.0, 8.0));
                 painter.rect_stroke(back, Rounding::same(1.0), stroke);
                 painter.rect_filled(front, Rounding::same(1.0), color);
             } else {
@@ -2494,9 +2486,10 @@ fn install_fonts(ctx: &egui::Context) {
     }
     if let Some(path) = mono_candidates.iter().find(|path| path.is_file()) {
         if let Ok(bytes) = std::fs::read(path) {
-            fonts
-                .font_data
-                .insert("terminal-f-mono".to_owned(), egui::FontData::from_owned(bytes));
+            fonts.font_data.insert(
+                "terminal-f-mono".to_owned(),
+                egui::FontData::from_owned(bytes),
+            );
             fonts
                 .families
                 .entry(FontFamily::Monospace)
@@ -2557,8 +2550,24 @@ pub fn app_icon() -> egui::IconData {
         .enumerate()
     {
         let offset = index as f32 * 0.7;
-        draw_icon_line(&mut rgba, 32.0, *y, 32.0 - len, *y - len * 0.55 + offset, 1.8, accent);
-        draw_icon_line(&mut rgba, 32.0, *y, 32.0 + len, *y - len * 0.55 + offset, 1.8, accent);
+        draw_icon_line(
+            &mut rgba,
+            32.0,
+            *y,
+            32.0 - len,
+            *y - len * 0.55 + offset,
+            1.8,
+            accent,
+        );
+        draw_icon_line(
+            &mut rgba,
+            32.0,
+            *y,
+            32.0 + len,
+            *y - len * 0.55 + offset,
+            1.8,
+            accent,
+        );
     }
 
     egui::IconData {
@@ -2576,15 +2585,7 @@ fn inside_rounded(px: f32, py: f32, x: f32, y: f32, width: f32, height: f32, rad
     dx * dx + dy * dy <= radius * radius
 }
 
-fn draw_icon_line(
-    rgba: &mut [u8],
-    x0: f32,
-    y0: f32,
-    x1: f32,
-    y1: f32,
-    width: f32,
-    color: [u8; 4],
-) {
+fn draw_icon_line(rgba: &mut [u8], x0: f32, y0: f32, x1: f32, y1: f32, width: f32, color: [u8; 4]) {
     let min_x = x0.min(x1) - width;
     let max_x = x0.max(x1) + width;
     let min_y = y0.min(y1) - width;
