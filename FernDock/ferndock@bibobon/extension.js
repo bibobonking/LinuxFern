@@ -5,12 +5,11 @@ import St from 'gi://St';
 
 import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {Dash, DashIcon} from 'resource:///org/gnome/shell/ui/dash.js';
+import {DashIcon} from 'resource:///org/gnome/shell/ui/dash.js';
+
+import {FernDash, PIVOTS} from './dock.js';
 
 // Tweak these values
-const BAR_HEIGHT = 16;          // black bar height (px, before UI scaling)
-const ANIMATION_MS = 220;       // dock slide duration
-const DOCK_MAX_HEIGHT = 0.15;   // dock uses at most 15% of the screen height
 const PREVIEW_WIDTH = 220;      // window preview size in the window switcher
 const PREVIEW_HEIGHT = 140;
 const PREVIEW_MIN_WIDTH = 170;  // below this the picker scrolls instead of shrinking
@@ -19,6 +18,15 @@ const DRAG_THRESHOLD = 10;      // px moved before a press counts as a swipe
 
 export default class FernDockExtension extends Extension {
     enable() {
+        this._settings = this.getSettings();
+        this._side = this._settings.get_string('position');
+        this._duration = this._settings.get_int('animation-duration');
+        // Any settings change rebuilds the dock
+        this._settings.connectObject('changed', () => {
+            this.disable();
+            this.enable();
+        }, this);
+
         this._peek = false;          // dock was opened by clicking the bar
         this._covered = false;       // a window is maximized or overlaps the dock
         this._dockShown = false;
@@ -55,22 +63,41 @@ export default class FernDockExtension extends Extension {
 
         // Added after the dock so the dock slides down behind the bar
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-        this._barHeight = BAR_HEIGHT * scale;
+        this._barSize = this._settings.get_int('bar-thickness') * scale;
+        const vertical = this._side !== 'bottom';
+        this._pill = new St.Widget({
+            style_class: vertical ? 'ferndock-pill-vertical' : 'ferndock-pill',
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
+            x_expand: true,
+            y_expand: true,
+        });
+        this._pill.set_pivot_point(0.5, 0.5);
         this._bar = new St.Button({
             style_class: 'ferndock-bar',
             reactive: true,
+            track_hover: true,
             can_focus: true,
             visible: false,
+            button_mask: St.ButtonMask.ONE | St.ButtonMask.THREE,
             accessible_name: 'FernDock',
-            child: new St.Widget({
-                style_class: 'ferndock-pill',
-                x_align: Clutter.ActorAlign.CENTER,
-                y_align: Clutter.ActorAlign.CENTER,
-                x_expand: true,
-                y_expand: true,
-            }),
+            child: this._pill,
         });
-        this._bar.connect('clicked', () => this._togglePeek());
+        // Left click toggles the dock, right click opens the settings
+        this._bar.connect('clicked', (_button, mouseButton) => {
+            if (mouseButton === Clutter.BUTTON_SECONDARY)
+                this.openPreferences();
+            else
+                this._togglePeek();
+        });
+        this._bar.connect('notify::hover', () => {
+            const stretch = this._bar.hover ? 1.4 : 1;
+            this._pill.ease({
+                [vertical ? 'scale_y' : 'scale_x']: stretch,
+                duration: this._duration,
+                mode: Clutter.AnimationMode.EASE_OUT_BACK,
+            });
+        });
         Main.layoutManager.addChrome(this._bar);
 
         this._connectSignals();
@@ -96,6 +123,8 @@ export default class FernDockExtension extends Extension {
     }
 
     disable() {
+        this._settings.disconnectObject(this);
+        this._settings = null;
         this._injections.clear();
         this._injections = null;
         this._closeSwitcher();
@@ -123,13 +152,18 @@ export default class FernDockExtension extends Extension {
         this._dash = null;
         this._shield = null;
         this._spacer = null;
+        this._pill = null;
 
         Main.overview.dash.show();
     }
 
     // The dock reuses GNOME's Dash (pinning, drag and drop, menus, running dots)
     _createDash() {
-        this._dash = new Dash();
+        this._dash = new FernDash({
+            side: this._side,
+            maxIconSize: this._settings.get_int('icon-size'),
+            hoverZoom: this._settings.get_boolean('hover-zoom'),
+        });
         this._dash.hide();
         this._dockShown = false;
         Main.layoutManager.addChrome(this._dash);
@@ -149,8 +183,13 @@ export default class FernDockExtension extends Extension {
         });
 
         // "Show Apps" button
-        this._dash.showAppsButton.connect('clicked', button => {
+        this._dash.showAppsButton.button_mask = St.ButtonMask.ONE | St.ButtonMask.THREE;
+        this._dash.showAppsButton.connect('clicked', (button, mouseButton) => {
             button.checked = false;
+            if (mouseButton === Clutter.BUTTON_SECONDARY) {
+                this.openPreferences();
+                return;
+            }
             this._closeSwitcher();
             this._peek = false;
             if (Main.overview.visible) {
@@ -238,34 +277,60 @@ export default class FernDockExtension extends Extension {
             this);
     }
 
+    // Primary monitor area below the top panel
+    _area() {
+        const monitor = Main.layoutManager.primaryMonitor;
+        const panel = Main.layoutManager.panelBox.height;
+        return {x: monitor.x, y: monitor.y + panel,
+            width: monitor.width, height: monitor.height - panel};
+    }
+
     _relayout() {
         this._closeSwitcher();
-        const monitor = Main.layoutManager.primaryMonitor;
-        if (!monitor)
+        if (!Main.layoutManager.primaryMonitor)
             return;
 
-        this._bar.set_position(monitor.x, monitor.y + monitor.height - this._barHeight);
-        this._bar.set_size(monitor.width, this._barHeight);
-        this._spacer.set_position(monitor.x, monitor.y + monitor.height - this._barHeight);
-        this._spacer.set_size(monitor.width, this._barHeight);
+        const area = this._area();
+        const size = this._barSize;
+        const bar = {
+            bottom: [area.x, area.y + area.height - size, area.width, size],
+            left: [area.x, area.y, size, area.height],
+            right: [area.x + area.width - size, area.y, size, area.height],
+        }[this._side];
+        for (const actor of [this._bar, this._spacer]) {
+            actor.set_position(bar[0], bar[1]);
+            actor.set_size(bar[2], bar[3]);
+        }
         this._shield.set_position(0, 0);
         this._shield.set_size(global.stage.width, global.stage.height);
-        this._dash.setMaxSize(monitor.width, Math.round(monitor.height * DOCK_MAX_HEIGHT));
+        if (this._side === 'bottom')
+            this._dash.setMaxSize(area.width, Math.round(area.height * 0.2));
+        else
+            this._dash.setMaxSize(Math.round(area.width * 0.2), area.height);
         this._queueUpdate();
     }
 
-    _dockSize() {
-        const [, , width, height] = this._dash.get_preferred_size();
-        return [Math.round(width), Math.round(height)];
+    // Where the dock sits when shown, `offset` px away from the screen edge
+    _dockRect(offset) {
+        const area = this._area();
+        const [, , naturalWidth, naturalHeight] = this._dash.get_preferred_size();
+        const width = Math.round(naturalWidth);
+        const height = Math.round(naturalHeight);
+        let x = area.x + Math.floor((area.width - width) / 2);
+        let y = area.y + Math.floor((area.height - height) / 2);
+
+        if (this._side === 'bottom')
+            y = area.y + area.height - height - offset;
+        else if (this._side === 'left')
+            x = area.x + offset;
+        else
+            x = area.x + area.width - width - offset;
+        return {x, y, width, height};
     }
 
     // Is any window maximized, or dragged over the dock area?
     _isCovered(monitor) {
-        const [width, height] = this._dockSize();
-        const left = monitor.x + (monitor.width - width) / 2;
-        const right = left + width;
-        const top = monitor.y + monitor.height - height;
-        const bottom = monitor.y + monitor.height;
+        const dock = this._dockRect(0);
         const workspace = global.workspace_manager.get_active_workspace();
         const types = [
             Meta.WindowType.NORMAL,
@@ -285,8 +350,8 @@ export default class FernDockExtension extends Extension {
                 return true;
 
             const r = win.get_frame_rect();
-            return r.x < right && r.x + r.width > left &&
-                   r.y < bottom && r.y + r.height > top;
+            return r.x < dock.x + dock.width && r.x + r.width > dock.x &&
+                   r.y < dock.y + dock.height && r.y + r.height > dock.y;
         });
     }
 
@@ -320,20 +385,20 @@ export default class FernDockExtension extends Extension {
             (this._inOverview || !this._covered || this._peek);
 
         this._setStrut(reserveBar);
-        if (this._bar.visible !== barVisible)
+        if (this._bar.visible !== barVisible) {
             this._bar.visible = barVisible;
+            if (barVisible)
+                this._animatePill();
+        }
         const shieldVisible = this._peek || this._switcher !== null;
         if (this._shield.visible !== shieldVisible)
             this._shield.visible = shieldVisible;
 
-        const [width, height] = this._dockSize();
-        const x = monitor.x + Math.floor((monitor.width - width) / 2);
-        const y = monitor.y + monitor.height - height -
-            (barVisible ? this._barHeight : 0);
+        const {x, y, width, height} = this._dockRect(barVisible ? this._barSize : 0);
         if (this._dash.x !== x || this._dash.y !== y)
             this._dash.set_position(x, y);
 
-        this._setDockShown(dockShown, height);
+        this._setDockShown(dockShown, width, height);
     }
 
     _setStrut(enabled) {
@@ -347,31 +412,60 @@ export default class FernDockExtension extends Extension {
             Main.layoutManager.trackChrome(this._spacer, {affectsStruts: true});
     }
 
-    _setDockShown(shown, height) {
+    _animatePill() {
+        this._pill.remove_all_transitions();
+        this._pill.set_scale(0, 0);
+        this._pill.ease({
+            scale_x: 1,
+            scale_y: 1,
+            duration: this._duration * 1.5,
+            mode: Clutter.AnimationMode.EASE_OUT_BACK,
+        });
+    }
+
+    _setDockShown(shown, width, height) {
         if (this._dockShown === shown)
             return;
         this._dockShown = shown;
 
         const dash = this._dash;
+        const style = this._settings.get_string('animation-style');
+        const duration = style === 'none' ? 0 : this._duration;
+        const hidden = {translation_x: 0, translation_y: 0, scale_x: 1, scale_y: 1, opacity: 0};
+        if (style === 'zoom') {
+            hidden.scale_x = hidden.scale_y = 0.7;
+        } else if (style !== 'fade') {
+            if (this._side === 'bottom')
+                hidden.translation_y = height;
+            else
+                hidden.translation_x = this._side === 'left' ? -width : width;
+        }
+
         dash.remove_all_transitions();
+        dash.set_pivot_point(...PIVOTS[this._side]);
 
         if (shown) {
             if (!dash.visible) {
-                dash.translation_y = height;
-                dash.opacity = 0;
+                dash.set(hidden);
                 dash.show();
             }
+            const bouncy = style === 'spring' || style === 'zoom';
             dash.ease({
+                translation_x: 0,
                 translation_y: 0,
+                scale_x: 1,
+                scale_y: 1,
                 opacity: 255,
-                duration: ANIMATION_MS,
-                mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+                duration,
+                mode: bouncy ? Clutter.AnimationMode.EASE_OUT_BACK
+                    : Clutter.AnimationMode.EASE_OUT_CUBIC,
             });
+            if (bouncy)
+                dash.popIcons(duration);
         } else {
             dash.ease({
-                translation_y: height,
-                opacity: 0,
-                duration: ANIMATION_MS,
+                ...hidden,
+                duration: duration * 0.8,
                 mode: Clutter.AnimationMode.EASE_IN_CUBIC,
                 onComplete: () => dash.hide(),
             });
@@ -433,10 +527,12 @@ export default class FernDockExtension extends Extension {
     }
 
     _openSwitcher(icon, windows) {
-        const monitor = Main.layoutManager.primaryMonitor;
+        const area = this._area();
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        // Space next to the dock
+        const room = area.width - (this._side === 'bottom' ? 0 : this._dash.width + this._barSize);
         // Shrink the previews a little to fit, then scroll when there are too many
-        const fitWidth = Math.floor((monitor.width - 40 * scale) / windows.length) - 24 * scale;
+        const fitWidth = Math.floor((room - 40 * scale) / windows.length) - 24 * scale;
         const maxWidth = Math.max(PREVIEW_MIN_WIDTH * scale,
             Math.min(PREVIEW_WIDTH * scale, fitWidth));
         const maxHeight = PREVIEW_HEIGHT * scale;
@@ -466,15 +562,31 @@ export default class FernDockExtension extends Extension {
         Main.layoutManager.addChrome(this._switcher);
 
         const [, , rowWidth] = row.get_preferred_size();
-        scroll.width = Math.min(rowWidth, monitor.width - 40 * scale);
+        scroll.width = Math.min(rowWidth, room - 40 * scale);
         const [, , width, height] = this._switcher.get_preferred_size();
-        const [iconX] = icon.get_transformed_position();
-        const [iconWidth] = icon.get_transformed_size();
-        const x = Math.max(monitor.x, Math.min(
-            iconX + iconWidth / 2 - width / 2,
-            monitor.x + monitor.width - width));
-        const y = this._dash.y - height - 8 * scale;
+        const [iconX, iconY] = icon.get_transformed_position();
+        const [iconWidth, iconHeight] = icon.get_transformed_size();
+        const gap = 8 * scale;
+        let x = iconX + iconWidth / 2 - width / 2;
+        let y = this._dash.y - height - gap;
+        if (this._side !== 'bottom') {
+            x = this._side === 'left'
+                ? this._dash.x + this._dash.width + gap
+                : this._dash.x - width - gap;
+            y = iconY + iconHeight / 2 - height / 2;
+        }
+        x = Math.max(area.x, Math.min(x, area.x + area.width - width));
+        y = Math.max(area.y, Math.min(y, area.y + area.height - height));
         this._switcher.set_position(Math.round(x), Math.round(y));
+        this._switcher.set_pivot_point(...PIVOTS[this._side]);
+        this._switcher.set({scale_x: 0.85, scale_y: 0.85, opacity: 0});
+        this._switcher.ease({
+            scale_x: 1,
+            scale_y: 1,
+            opacity: 255,
+            duration: this._duration,
+            mode: Clutter.AnimationMode.EASE_OUT_BACK,
+        });
         this._update();
     }
 

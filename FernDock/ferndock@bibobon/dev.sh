@@ -9,7 +9,11 @@ DEST="$HOME/.local/share/gnome-shell/extensions/$UUID"
 
 mkdir -p "$DEST"
 if [ ! "$SRC" -ef "$DEST" ]; then
-    cp "$SRC/extension.js" "$SRC/metadata.json" "$SRC/stylesheet.css" "$DEST/"
+    cp -r "$SRC"/*.js "$SRC/metadata.json" "$SRC/stylesheet.css" "$SRC/schemas" "$DEST/"
+fi
+
+if command -v glib-compile-schemas >/dev/null; then
+    glib-compile-schemas "$DEST/schemas"
 fi
 
 gnome-extensions enable "$UUID" 2>/dev/null ||

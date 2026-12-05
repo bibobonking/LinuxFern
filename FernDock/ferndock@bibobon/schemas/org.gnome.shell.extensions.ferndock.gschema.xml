@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.ferndock" path="/org/gnome/shell/extensions/ferndock/">
+    <key name="position" type="s">
+      <choices><choice value="bottom"/><choice value="left"/><choice value="right"/></choices>
+      <default>'bottom'</default>
+      <summary>Screen edge of the dock</summary>
+    </key>
+    <key name="animation-style" type="s">
+      <choices><choice value="spring"/><choice value="slide"/><choice value="zoom"/><choice value="fade"/><choice value="none"/></choices>
+      <default>'spring'</default>
+      <summary>How the dock appears and disappears</summary>
+    </key>
+    <key name="animation-duration" type="i">
+      <range min="100" max="600"/>
+      <default>280</default>
+      <summary>Animation duration in milliseconds</summary>
+    </key>
+    <key name="hover-zoom" type="b">
+      <default>true</default>
+      <summary>Enlarge the icon under the pointer</summary>
+    </key>
+    <key name="icon-size" type="i">
+      <range min="24" max="64"/>
+      <default>48</default>
+      <summary>Largest icon size</summary>
+    </key>
+    <key name="bar-thickness" type="i">
+      <range min="10" max="40"/>
+      <default>16</default>
+      <summary>Thickness of the black bar</summary>
+    </key>
+  </schema>
+</schemalist>

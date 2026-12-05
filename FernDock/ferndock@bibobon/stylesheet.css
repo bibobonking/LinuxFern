@@ -47,3 +47,34 @@
     padding-top: 6px;
     text-align: center;
 }
+
+.ferndock-pill-vertical {
+    background-color: rgba(255, 255, 255, 0.85);
+    border-radius: 2px;
+    width: 4px;
+    height: 80px;
+}
+
+.ferndock-bar:hover .ferndock-pill-vertical {
+    background-color: #ffffff;
+}
+
+/* Vertical dock: remove the bottom-edge spacing of GNOME's theme */
+#dash.ferndock-vertical {
+    padding: 0 6px;
+}
+
+#dash.ferndock-vertical .dash-background {
+    margin-bottom: 0;
+    padding: 8px 6px;
+}
+
+#dash.ferndock-vertical .dash-item-container .show-apps,
+#dash.ferndock-vertical .dash-item-container .overview-tile {
+    margin: 2px 0;
+    padding: 0 6px;
+}
+
+#dash.ferndock-vertical .dash-separator {
+    margin: 4px 0;
+}
