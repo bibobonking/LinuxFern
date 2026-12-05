@@ -1,0 +1,7 @@
+{
+  "uuid": "ferntray@bibobon",
+  "name": "FernTray",
+  "description": "Tray icons with a Windows-style overflow box and drag and drop.",
+  "shell-version": ["46", "47", "48", "49", "50", "51"],
+  "version": 1
+}

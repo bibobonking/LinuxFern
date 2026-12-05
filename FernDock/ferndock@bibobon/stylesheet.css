@@ -1,0 +1,49 @@
+/* Black bar fixed at the bottom */
+.ferndock-bar {
+    background-color: #000000;
+    border-radius: 0;
+    padding: 0;
+}
+
+/* Small white pill */
+.ferndock-pill {
+    background-color: rgba(255, 255, 255, 0.85);
+    border-radius: 2px;
+    width: 80px;
+    height: 4px;
+}
+
+.ferndock-bar:hover .ferndock-pill {
+    background-color: #ffffff;
+}
+
+.ferndock-bar:active .ferndock-pill {
+    background-color: #bbbbbb;
+}
+
+/* Window picker */
+.ferndock-switcher {
+    background-color: rgba(30, 30, 30, 0.97);
+    border-radius: 18px;
+    padding: 8px;
+}
+
+.ferndock-preview-row {
+    spacing: 6px;
+}
+
+.ferndock-preview {
+    border-radius: 12px;
+    padding: 6px;
+}
+
+.ferndock-preview:hover,
+.ferndock-preview:focus {
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+.ferndock-preview-title {
+    color: #ffffff;
+    padding-top: 6px;
+    text-align: center;
+}

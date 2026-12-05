@@ -1,0 +1,61 @@
+/* Panel */
+.ferntray-item,
+.ferntray-arrow {
+    padding: 0 5px;
+    border-radius: 6px;
+    border: 2px solid transparent;
+}
+
+.ferntray-item:hover,
+.ferntray-item:focus,
+.ferntray-arrow:hover,
+.ferntray-arrow:focus {
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+/* Overflow box: square cells like the Windows tray flyout */
+.ferntray-popup {
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+
+.ferntray-popup .ferntray-item {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 8px;
+}
+
+.ferntray-empty {
+    min-width: 150px;
+    padding: 9px 6px;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+/* Drag and drop */
+.ferntray-slot {
+    width: 14px;
+    height: 18px;
+    margin: 0 2px;
+    border-radius: 4px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+}
+
+.ferntray-item.ferntray-drop-before {
+    border-left-color: #78aeed;
+}
+
+.ferntray-slot.ferntray-drop-before {
+    border-color: #78aeed;
+}
+
+.ferntray-drag-icon {
+    color: #ffffff;
+}
+
+.ferntray-tooltip {
+    padding: 4px 8px;
+    border-radius: 6px;
+    background-color: rgba(20, 20, 20, 0.95);
+    color: #ffffff;
+}

@@ -1,0 +1,7 @@
+{
+  "uuid": "fernicondash@bibobon",
+  "name": "FernIconDash",
+  "description": "Puts the FernOS icon on the Show Apps button.",
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
+  "version": 1
+}

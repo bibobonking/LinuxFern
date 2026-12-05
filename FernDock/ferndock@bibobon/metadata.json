@@ -1,0 +1,7 @@
+{
+  "uuid": "ferndock@bibobon",
+  "name": "FernDock",
+  "description": "A dock that collapses into a small pill on a fixed black bar at the bottom of the screen.",
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
+  "version": 5
+}
